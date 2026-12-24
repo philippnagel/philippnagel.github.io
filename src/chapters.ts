@@ -6,6 +6,10 @@ export interface Chapter {
   tag: string;
   title: string;
   body: string;
+  /** the short version for the card in the scene; the simple view has `body` */
+  short: string;
+  /** one big figure for the card, and what it counts */
+  stat: [string, string];
   /** canvas abbreviations spelled out */
   terms?: [string, string][];
   /** one line of track record, shown on the contact card */
@@ -23,18 +27,27 @@ export const EMAIL = IDENTITY.email;
 export const chapters: Chapter[] = [
   {
     tag: "Hello",
+    short:
+      "Batteries, data centers, homes, and the meters and market messages that tie them together. Scroll to walk the path with me.",
+    stat: ["500,000+", "smart meters run in production"],
     title: "Smart energy infrastructure, built and run at scale",
     body: "From the grid connection to the single reading: batteries, data centers, homes, and the meters and market messages that tie them together. I've run 500,000+ smart meters and about 10 million market messages a week. Scroll to walk the path with me.",
   },
   {
     tag: "Grid",
-    title: "01. The grid",
+    short:
+      "Yellow squares are power, blue are data. Utilities run both, and the data side is where rollouts stall.",
+    stat: ["~10M", "market messages a week"],
+    title: "The grid",
     body: "Generation, transmission, substation, transformer, a house. Yellow squares are power, blue are data. Utilities run both, and the data side is where rollouts stall.",
     terms: [["TRAFO", "transformer"]],
   },
   {
     tag: "Storage",
-    title: "02. The battery site",
+    short:
+      "A grid-scale battery soaks up surplus power and returns it at the peak. Metering and settlement rules decide whether it may also sell into the market.",
+    stat: ["3", "Japanese grid areas checked for battery market access"],
+    title: "The battery site",
     body: "A grid-scale battery (BESS) soaks up surplus power and returns it at the peak. Its energy management system takes orders from the market and the grid operator. Behind a large consumer's grid connection, metering and settlement rules decide whether it may also sell into the market. I've worked that out for Japan.",
     terms: [
       ["BESS", "battery energy storage system"],
@@ -45,7 +58,10 @@ export const chapters: Chapter[] = [
   },
   {
     tag: "Data center",
-    title: "03. The data center",
+    short:
+      "Grid connections take years, so operators add batteries and flexible load. Each of those links is a data and market integration.",
+    stat: ["24/7", "load, as much as a small city"],
+    title: "The data center",
     body: "A data center can draw as much as a small city, around the clock, and AI is making them bigger. Grid connections take years, so operators now pair them with batteries, flexible load and waste-heat reuse. A battery behind the same connection needs its own meters to trade, and each of those links is a data and market integration.",
     terms: [
       ["UPS", "uninterruptible power supply"],
@@ -55,7 +71,10 @@ export const chapters: Chapter[] = [
   },
   {
     tag: "Metering point",
-    title: "04. The metering point",
+    short:
+      "Rooftop PV, home energy management, an EV charger. Regulation expects all of it to be controllable. I've worked on the rollout side.",
+    stat: ["§14a", "EnWG: controllable and billable"],
+    title: "The metering point",
     body: "Meter cabinet, rooftop PV, home energy management, an EV charger. Regulation (§14a EnWG, MsbG) now expects all of it to be controllable and billable. I've worked on the rollout side of that.",
     terms: [
       ["DSO", "distribution system operator"],
@@ -64,7 +83,10 @@ export const chapters: Chapter[] = [
   },
   {
     tag: "Meter cabinet",
-    title: "05. The meter cabinet",
+    short:
+      "Meter, gateway and sub-meters, signed by a security module. I run gateway lifecycle at scale, from commissioning to certification.",
+    stat: ["6–7", "metering operators on one platform"],
+    title: "The meter cabinet",
     body: "Meter, gateway and sub-meters, signed by a security module. I run gateway lifecycle at scale on DLMS/COSEM (IEC 62056) and BSI TR-03109, from commissioning to certification per operator.",
     terms: [
       ["WAN", "wide-area network"],
@@ -74,7 +96,10 @@ export const chapters: Chapter[] = [
   },
   {
     tag: "Protocol frame",
-    title: "06. One reading",
+    short:
+      "The same standard sits under German gateways and Japanese AMI. Cross-border data access is a protocol problem first.",
+    stat: ["5", "fields in a single reading"],
+    title: "One reading",
     body: "A single reading, field by field. The same standard sits under German gateways and Japanese AMI, and I've mapped ECHONET Lite to DLMS/COSEM for a client. Cross-border data access is a protocol problem first.",
     terms: [
       ["HDR", "header"],
@@ -85,6 +110,9 @@ export const chapters: Chapter[] = [
   },
   {
     tag: "Contact",
+    short:
+      "Bring me a metering, storage, market or grid-data problem. A first call is 30 minutes, no pitch.",
+    stat: ["9+ years", "in metering, storage and markets"],
     title: "Work with me",
     body: "Remote, or on-site when it's worth it. Bring me a metering, storage, market or grid-data problem. A first call is 30 minutes, no pitch.",
     proof:
@@ -119,6 +147,12 @@ export const chapters: Chapter[] = [
 
 if (chapters.length !== STATIONS.length)
   throw new Error("one chapter per station");
+
+/** Label over a chapter title; the stops between hello and contact are numbered. */
+export const tagOf = (i: number) =>
+  i > 0 && i < chapters.length - 1
+    ? `0${i} / ${chapters[i]!.tag}`
+    : chapters[i]!.tag;
 
 /** The chapters as real text, visually hidden: for screen readers and search, and written into the HTML at build time. */
 export const srHtml = () =>
@@ -157,7 +191,7 @@ export const simpleHtml = () => {
   const section = (c: Chapter, i: number) => {
     const h = i ? 2 : 1;
     return (
-      `<section><small>${c.tag}</small><h${h}>${c.title}</h${h}><p>${c.body}</p>` +
+      `<section><small>${tagOf(i)}</small><h${h}>${c.title}</h${h}><p>${c.body}</p>` +
       (c.terms?.length
         ? `<p class="terms">${c.terms.map(([a, b]) => `<b>${a}</b> ${b}`).join(" · ")}</p>`
         : "") +

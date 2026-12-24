@@ -1,12 +1,13 @@
 import "./style.css";
 import { Sound } from "./audio";
-import { EMAIL, chapters, simpleHtml, srHtml } from "./chapters";
+import { EMAIL, chapters, simpleHtml, srHtml, tagOf } from "./chapters";
 import { initLegal } from "./legal";
 import { palette, type Theme } from "@philippnagel/design/palette";
 import { drawPhilipp } from "@philippnagel/design/philipp";
 import { currentTheme, initTheme } from "./theme";
 import {
   ART_AHEAD,
+  Arrivals,
   CHAR_AT,
   END,
   STATIONS,
@@ -41,9 +42,11 @@ let looping = false;
 const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 let reduceMotion = motionQuery.matches;
 const walker = new Walker(reduceMotion);
+const arrivals = new Arrivals(reduceMotion);
 motionQuery.addEventListener("change", () => {
   reduceMotion = motionQuery.matches;
   walker.instant = reduceMotion;
+  arrivals.still = reduceMotion;
 });
 let pal = palette(currentTheme());
 let s = 4;
@@ -57,17 +60,22 @@ function renderChapter() {
   const c = chapters[section]!;
   chapterEl.classList.remove("in");
   fold(false);
-  chapterEl.querySelector("small")!.textContent = c.tag;
+  chapterEl.dataset.hue = String(section % 4);
+  chapterEl.querySelector("small")!.textContent = tagOf(section);
   chapterEl.querySelector("h1")!.textContent = c.title;
-  chapterEl.querySelector("p")!.textContent = c.body;
+  chapterEl.querySelector(".stat b")!.textContent = c.stat[0];
+  chapterEl.querySelector(".stat span")!.textContent = c.stat[1];
+  chapterEl.querySelector(".body")!.textContent = c.short;
   chapterEl.querySelector(".terms")!.innerHTML = (c.terms ?? [])
     .map(([a, b]) => `<b>${a}</b> ${b}`)
     .join(" · ");
   const last = section === chapters.length - 1;
   chapterEl.querySelector<HTMLElement>(".cta")!.hidden = !last;
   chapterEl.querySelector<HTMLElement>(".work")!.hidden = !last;
-  chapterEl.querySelector<HTMLElement>(".legal")!.hidden = !last;
-  chapterEl.querySelector(".proof")!.textContent = c.proof ?? "";
+  chapterEl.querySelector(".proof")!.textContent = (c.proof ?? "").replace(
+    `${c.stat[0]} · `,
+    "",
+  );
   chapterEl.querySelector("ul")!.innerHTML = (c.offers ?? [])
     .map((o) => `<li>${o}</li>`)
     .join("");
@@ -133,6 +141,7 @@ function setView(next: boolean) {
     behindGate.forEach((el) => el.removeAttribute("inert"));
   }
   scrollTo(0, 0);
+  drawHero();
   if (!simple) {
     walker.x = 0;
     if (!started) root.classList.add("locked");
@@ -206,9 +215,42 @@ function resize() {
   sized = true;
 }
 window.addEventListener("resize", resize);
+
+/** The simple view's banner: the first scene as a still, one CSS pixel per art pixel. */
+const heroEl = $<HTMLCanvasElement>("hero");
+function drawHero() {
+  if (!simple) return;
+  const w = viewW();
+  const h = 330;
+  heroEl.width = w;
+  heroEl.height = h;
+  const view = {
+    camX: ART_AHEAD - Math.round(w / 2),
+    W: w,
+    H: h,
+    gy: h - 62,
+    t: 5,
+    tk: 1,
+    since: () => 99,
+  };
+  const c = heroEl.getContext("2d")!;
+  drawWorld(c, pal, view);
+  drawPhilipp(c, pal, {
+    x: Math.round(w / 2) - 60,
+    y: view.gy + 22,
+    frame: 0,
+    moving: false,
+    facing: 1,
+    wave: true,
+    t: 5,
+  });
+  drawForeground(c, pal, view);
+}
+window.addEventListener("resize", drawHero);
 const themeChanged = (t: Theme) => {
   pal = palette(t);
   sound.night = t === "night";
+  drawHero();
 };
 initTheme($("theme"), (t) => {
   sound.click();
@@ -371,6 +413,8 @@ const loop = (now: number) => {
   walker.update(target, dt);
   const t = reduceMotion ? 0 : now / 1000;
   clock = t;
+  // nothing arrives behind the start gate, so the first scene plays on entering
+  if (started) arrivals.update(walker.x, t);
   const strike = strikeId(t);
   if (strike !== lastStrike) {
     lastStrike = strike;
@@ -405,6 +449,7 @@ const loop = (now: number) => {
     gy: Hv > 500 ? Math.round(Hv * 0.8) : Hv - 76,
     t,
     tk: s < 1.5 ? 2 : 1,
+    since: (i: number) => arrivals.since(i, t),
   };
   // mid-resize (e.g. switching device emulation) the viewport can be 0 wide or too short for a sky
   if (view.W < 1 || view.gy < 1) {

@@ -4,6 +4,7 @@ import { chapters } from "../src/chapters";
 import { hasGlyph } from "@philippnagel/design/font";
 import { palette } from "@philippnagel/design/palette";
 import {
+  Arrivals,
   END,
   STATIONS,
   Walker,
@@ -73,6 +74,23 @@ describe("Walker", () => {
     expect(w.x).toBe(50);
     w.update(10, 0.016);
     expect(w.facing).toBe(-1);
+  });
+});
+
+describe("Arrivals", () => {
+  test("starts a station's clock once, and again after leaving", () => {
+    const a = new Arrivals(false);
+    a.update(STATIONS[1]! - 400, 1);
+    expect(a.since(1, 1)).toBe(0);
+    a.update(STATIONS[1]! - 100, 2);
+    a.update(STATIONS[1]!, 4);
+    expect(a.since(1, 5)).toBe(3);
+    a.update(STATIONS[2]!, 6);
+    expect(a.since(1, 6)).toBe(0);
+  });
+
+  test("reduced motion shows every station settled", () => {
+    expect(new Arrivals(true).since(3, 0)).toBeGreaterThan(10);
   });
 });
 

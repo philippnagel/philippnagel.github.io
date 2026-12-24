@@ -4,7 +4,7 @@ Personal site: one scrolling pixel-art page, "Grid to Packet".
 
 Scroll to walk Philipp (the pixel character is him) along a path through eight stations, in a side-scrolling world with parallax layers (sky, far skyline, hills, pylons, path, foreground grass):
 
-1. **Hello**: the title as a block-pixel logo.
+1. **Hello**: the name in white and yellow bricks on a navy plate, framed in the four accent colours.
 2. **Grid**: wind turbines, substation, transformer. Yellow squares are power, blue squares are data, and the market cloud floats above.
 3. **Battery site (BESS)**: three battery containers with live state-of-charge bars and fans, a power conversion cabinet and a transformer. Power flows in while charging and out while discharging, and the energy management system talks to the market.
 4. **Data center**: a long server hall with flickering rack lights, a swinging load meter, spinning roof coolers that shed heat, a grid connection with two transformers, a UPS and a backup generator, and a cloud link above.
@@ -15,11 +15,11 @@ Scroll to walk Philipp (the pixel character is him) along a path through eight s
 
 A start gate (Enter / Enter without sound) unlocks audio and the page. Sound is synthesised in the browser with Web Audio (no audio files): a small chiptune loop that changes key between day and night, footsteps, an arrival chime per station and UI clicks; the speaker button in the header mutes it.
 
-Impressum and Datenschutz open as an overlay (links in the corner, or `/#impressum`, `/#datenschutz`) and also exist as standalone pages (`/impressum.html`, `/datenschutz.html`). A chapter card explains each station; the dots on the right jump between them. The scene follows light / dark mode (day / night) and the header button toggles it.
+Impressum and Datenschutz open as an overlay (links in the corner, or `/#impressum`, `/#datenschutz`) and also exist as standalone pages (`/impressum.html`, `/datenschutz.html`). A chapter card explains each station with one big figure and a short text (the simple view has the long one); the dots on the right jump between them. The scene follows light / dark mode (day / night) and the header button toggles it.
 
 ## Stack
 
-TypeScript + [Bun](https://bun.sh) 1.4.4. No runtime dependencies; `typescript`, `@types/bun` and the Pixelify Sans font (inlined into the CSS at build time) are dev-only. Everything is drawn in code to a small canvas (about 640x360 art pixels, scaled by a whole number). The art is a brick world after the Yamauchi No.10 site: objects are extruded bricks (lit top face, shaded side, studs) or voxel shapes built cube by cube (`block`, `vox`, `studs` in `gfx.ts`), in five-tone material ramps with an automatic coloured silhouette outline, pre-rendered once per time of day. The sky is flat banded plates under a faint stud grid, the hills are stepped brick terraces from value noise, and the ground is a studded baseplate with a plate path. Labels use a 5x7 bitmap font. No image assets in the scene; the only images are the avatar, the icons and the social preview (`og.png`). Page scroll sets how far Philipp has walked; the walk is eased so he keeps stepping after you stop.
+TypeScript + [Bun](https://bun.sh) 1.4.4. No runtime dependencies; `typescript`, `@types/bun` and the Pixelify Sans font (inlined into the CSS at build time) are dev-only. Everything is drawn in code to a small canvas (about 640x360 art pixels, scaled by a whole number). The art is a brick world after the Yamauchi No.10 site: objects are extruded bricks (lit top face, shaded side, studs) or voxel shapes built cube by cube (`block`, `vox`, `studs` in `gfx.ts`), in five-tone material ramps with an automatic coloured silhouette outline, pre-rendered once per time of day. The sky is flat banded plates under a faint stud grid, the hills are stepped brick terraces from value noise, and the ground is a studded baseplate with a plate path. Labels use a 5x7 bitmap font, on navy sign plates in the sky (`plaque`). Each station plays a short arrival once per visit (`Arrivals` in `walk.ts`; off with reduced motion), and night light is drawn behind the art so it never washes the colours out. No image assets in the scene; the only images are the avatar, the icons and the social preview (`og.png`). Page scroll sets how far Philipp has walked; the walk is eased so he keeps stepping after you stop.
 
 ## Creative Inspiration
 

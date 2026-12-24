@@ -56,3 +56,28 @@ export class Walker {
     return Math.floor(this.step / 4) & 3;
   }
 }
+
+/** How close (art px) the walker has to be for a station to come alive. */
+const NEAR = 170;
+
+/** Remembers when each station was reached, so its arrival plays once per visit. */
+export class Arrivals {
+  private at: (number | undefined)[] = [];
+
+  /** `still` skips the show: every station counts as long settled. */
+  constructor(public still: boolean) {}
+
+  update(x: number, now: number) {
+    STATIONS.forEach((s, i) => {
+      const d = Math.abs(s - x);
+      if (d < NEAR) this.at[i] ??= now;
+      else if (d > 480) this.at[i] = undefined;
+    });
+  }
+
+  since(i: number, now: number) {
+    if (this.still) return 99;
+    const at = this.at[i];
+    return at === undefined ? 0 : now - at;
+  }
+}

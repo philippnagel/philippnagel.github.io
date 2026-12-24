@@ -64,7 +64,7 @@ const shared = {
 const day: Pal = {
   ...shared,
   night: false,
-  sky: ["#2b74d0", "#4b9be6", "#86c6f0", "#cfe8f2"],
+  sky: ["#1c66cf", "#3b95ea", "#8fd2f8", "#e2f2f3", "#ffe9c6", "#ffdcae"],
   far: "#a9cbe0",
   hill: "#8dbf9a",
   ground: "#5cae45",
@@ -86,7 +86,7 @@ const day: Pal = {
 const night: Pal = {
   ...shared,
   night: true,
-  sky: ["#03040c", "#070a1e", "#0f1638", "#232c62"],
+  sky: ["#060a26", "#0d1444", "#222468", "#56337f", "#7c4182"],
   far: "#101a3d",
   hill: "#142a4a",
   ground: "#1c4430",

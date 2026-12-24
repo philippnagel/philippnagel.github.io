@@ -17,6 +17,9 @@ export const ACCENT = {
   yellow: "#edcb1f",
 };
 
+/** Navy of sign plates and screens: the brick the name stands on, day and night. */
+export const PLATE = "#141c4a";
+
 /** UI surface colours per scheme; `bg` is also the browser bar colour. */
 export const UI = {
   day: {

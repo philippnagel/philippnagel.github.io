@@ -18,6 +18,7 @@ import {
   line,
   mat,
   planks,
+  plaque,
   px,
   ramp,
   shadow,
@@ -27,6 +28,7 @@ import {
   vox,
 } from "@philippnagel/design/gfx";
 import { mix, type Pal } from "@philippnagel/design/palette";
+import { PLATE } from "@philippnagel/design/tokens";
 import { STATIONS } from "./walk";
 import { drawLamp, setFor, type View } from "./scenery";
 
@@ -35,8 +37,10 @@ interface Station {
   bounds: [number, number, number, number];
   /** pre-rendered with an outline */
   still: (c: C, p: Pal) => void;
-  /** animated parts and light, drawn every frame */
-  live: (c: C, p: Pal, v: View) => void;
+  /** night light [x, y, radius, colour, strength], drawn behind the art so it never washes it out */
+  halos?: (p: Pal) => [number, number, number, string, number][];
+  /** animated parts and light, drawn every frame; `a` is seconds since arrival */
+  live: (c: C, p: Pal, v: View, a: number) => void;
 }
 
 const cyc = (p: Pal, i: number) => [p.red, p.blue, p.green, p.yellow][i & 3]!;
@@ -67,26 +71,33 @@ function label(c: C, p: Pal, s: string, x: number, y: number, k: number) {
     });
     return;
   }
-  // sky labels are extruded, one cube per font pixel
-  voxText(c, s, x - w / 2, y, k, p.night ? ramp("#d8deef") : mat(p, "#2c3142"));
+  plaque(c, s, x, y, k);
 }
 
-/** Text as a row of cubes, `k` px each, with lit tops and shaded sides. */
-function voxText(c: C, s: string, x: number, y: number, k: number, r: R5) {
-  const cols = textWidth(s, 1) + 1;
-  const on = new Set<number>();
-  eachTextPixel(s, (gx, gy) => on.add(gy * cols + gx));
-  vox(
-    c,
-    Math.round(x),
-    Math.round(y),
-    cols,
-    7,
-    k,
-    (i, j) => (on.has(j * cols + i) ? r : null),
-    Math.max(1, k - 1 + (k > 2 ? 1 : 0)),
-    false,
-  );
+/** The name plate over a `cloudData` at (x, y), clear of its top at any text scale. */
+const cloudLabel = (c: C, s: string, x: number, y: number, k: number) =>
+  plaque(c, s, x, y - 32 - 10 * k, k);
+
+/** 0..1 over `d` seconds from `from`, easing out. */
+const ease = (a: number, d: number, from = 0) => {
+  const u = Math.max(0, Math.min(1, (a - from) / d));
+  return 1 - (1 - u) ** 3;
+};
+
+/** A one-off burst of coloured bricks, thrown up from (x, y) on arrival. */
+function confetti(c: C, p: Pal, a: number, x: number, y: number) {
+  if (a <= 0 || a > 2.4) return;
+  for (let k = 0; k < 44; k++) {
+    const vx = (hash(k * 3 + 1) - 0.5) * 230;
+    const vy = -110 - hash(k * 5 + 2) * 150;
+    const yy = y + vy * a + 130 * a * a;
+    if (yy > 4) continue;
+    const r = ramp(cyc(p, k));
+    const w = 4 + (k % 3);
+    px(c, r[1], x + vx * a + 1, yy + 1, w, 4);
+    px(c, r[2], x + vx * a, yy, w, 4);
+    px(c, r[4], x + vx * a, yy, w, 1);
+  }
 }
 
 /** A meter has just sent a reading: a ring grows from it every few seconds. */
@@ -279,9 +290,9 @@ function fence(c: C, p: Pal, x0: number, x1: number, h: number) {
 
 /* ---------- 0: hello ---------- */
 
-const TITLE: [string, number][] = [
-  ["PHILIPP", -226],
-  ["NAGEL", -176],
+const TITLE: [string, number, string][] = [
+  ["PHILIPP", -226, "#ffffff"],
+  ["NAGEL", -176, "#ffd21f"],
 ];
 const TK = 6;
 /** The brick frame around the name: x, y, w, h. */
@@ -290,16 +301,33 @@ const FRAME = [-160, -240, 320, 118] as const;
 const hello: Station = {
   bounds: [-260, -260, 300, 6],
   still(c, p) {
-    const base = mat(p, p.night ? "#c9d0e6" : "#3d4152", 0);
-    // a frame of grey bricks around the name, open to the sky
-    const fr = mat(p, p.night ? "#5d6584" : "#5a5f70", 0);
+    // the name on a navy plate, framed in bricks of the four colours
     const [fx0, fy0, fw, fh] = FRAME;
-    block(c, fx0, fy0, fw, 8, fr);
-    block(c, fx0, fy0 + 8, 8, fh - 16, fr);
-    block(c, fx0 + fw - 8, fy0 + 8, 8, fh - 16, fr);
-    block(c, fx0, fy0 + fh - 8, fw, 8, fr);
-    studs(c, fx0, fy0, fw, fr, 12);
-    for (const [s, y] of TITLE) {
+    const brick = (i: number) => ramp(cyc(p, i));
+    px(c, PLATE, fx0 + 8, fy0 + 8, fw - 16, fh - 16);
+    for (let x = fx0 + 14; x < fx0 + fw - 10; x += 6)
+      for (let y = fy0 + 14; y < fy0 + fh - 10; y += 6)
+        px(c, mix(PLATE, "#ffffff", 0.08), x, y, 1, 1);
+    for (let i = 15; i >= 0; i--)
+      block(
+        c,
+        fx0 + i * 20,
+        fy0 + fh - 8,
+        20,
+        8,
+        brick(i + 1),
+        i === 15 ? 4 : 0,
+      );
+    for (let i = 5; i >= 0; i--) {
+      block(c, fx0, fy0 + 8 + i * 17, 8, 17, brick(i + 1), 0);
+      block(c, fx0 + fw - 8, fy0 + 8 + i * 17, 8, 17, brick(i + 2));
+    }
+    for (let i = 0; i < 16; i++) {
+      block(c, fx0 + i * 20, fy0, 20, 8, brick(i));
+      studs(c, fx0 + i * 20, fy0, 20, brick(i), 10);
+    }
+    for (const [s, y, col] of TITLE) {
+      const base = ramp(col);
       const w = textWidth(s, 1);
       const cols = w + 1;
       const on = new Set<number>();
@@ -321,23 +349,30 @@ const hello: Station = {
     blit(c, set.trees[3]!, 230, 2);
     blit(c, set.trees[4]!, 190, 2);
     const wood = mat(p, "#9a6a3e");
-    block(c, 98, -58, 8, 58, wood, 3);
+    block(c, 132, -58, 8, 58, wood, 3);
     const board = mat(p, "#d9a21b", 0.2);
-    block(c, 66, -86, 76, 28, board);
-    studs(c, 66, -86, 76, board);
+    block(c, 94, -86, 88, 28, board);
+    studs(c, 94, -86, 88, board);
     for (let i = 0; i < 12; i++)
       px(
         c,
         board[2],
-        142 + i,
-        -86 + 14 - Math.round(i * (14 / 12)),
+        182 + i,
+        -86 + Math.round((i * 14) / 12),
         1,
-        Math.round(i * (14 / 12)) * 2 || 1,
+        28 - 2 * Math.round((i * 14) / 12),
       );
-    drawText(c, "SCROLL", 74, -76, "#2a1a08", 2);
+    drawText(
+      c,
+      "SCROLL",
+      Math.round(138 - textWidth("SCROLL", 2) / 2),
+      -76,
+      "#2a1a08",
+      2,
+    );
   },
-  live(c, p, v) {
-    shadow(c, p, 105, 0, 16);
+  live(c, p, v, a) {
+    shadow(c, p, 139, 0, 16);
     // a few bricks in the name glow through the four colours
     for (const [s, y] of TITLE) {
       const w = textWidth(s, TK);
@@ -353,7 +388,8 @@ const hello: Station = {
         px(c, r[1], x, yy + TK - 1, TK, 1);
       });
     }
-    label(c, p, "GRID TO PACKET", 0, -110, 2);
+    label(c, p, "GRID TO PACKET", 0, -106, 2);
+    confetti(c, p, a, 0, -130);
     drawLamp(c, p, -140, 0);
   },
 };
@@ -364,6 +400,10 @@ const A = { x: -170, h: 190, len: 60 };
 const B = { x: -92, h: 148, len: 46 };
 
 const grid: Station = {
+  halos: (p) => [
+    [36, -36, 70, p.glow, 0.02],
+    [110, -40, 70, p.blue, 0.02],
+  ],
   bounds: [-250, -270, 330, 8],
   still(c, p) {
     turbineStill(c, p, A.x, A.h);
@@ -418,14 +458,16 @@ const grid: Station = {
     for (const bx of [290, 301, 313]) px(c, ins[3], bx, -110, 3, 8);
     cloudData(c, p, 50, -215);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, A.x, 0, 22);
     shadow(c, p, B.x, 0, 18);
     shadow(c, p, 30, 0, 50);
     shadow(c, p, 110, 0, 44);
-    turbineLive(c, p, A.x, -A.h - 1, A.len, t, 0);
-    turbineLive(c, p, B.x, -B.h - 1, B.len, t, 1.7);
+    // a gust on arrival; it settles on four thirds of a turn, which looks the same as none
+    const gust = ((8 * Math.PI) / 3) * (1 - Math.exp(-1.3 * a));
+    turbineLive(c, p, A.x, -A.h - 1, A.len, t, gust);
+    turbineLive(c, p, B.x, -B.h - 1, B.len, t, 1.7 + gust);
     // power cable underground, shown as a dashed line on the grass
     const cable: Pt[] = [
       [A.x, 4],
@@ -460,7 +502,6 @@ const grid: Station = {
     ]);
     wire(c, cm, out);
     pulse(c, p.yellow, [[96, -64], [96, -88], ...out], t, 5, 0.22, 5);
-    glow(c, p, 30, -34, 40);
     glow(c, p, 31, -45, 20);
     // lit window
     if (p.night) {
@@ -486,7 +527,7 @@ const grid: Station = {
       0.3,
       6,
     );
-    label(c, p, "MARKET", 50, -250, 2 * v.tk);
+    cloudLabel(c, "MARKET", 50, -215, 2 * v.tk);
     label(c, p, "WIND", -130, 38, v.tk);
     label(c, p, "STATION", 20, 38, v.tk);
     label(c, p, "TRAFO", 108, 38, v.tk);
@@ -503,6 +544,7 @@ const cyclePhase = (t: number) => (t * 0.12) % 1;
 const soc = (phase: number) => (phase < 0.5 ? phase * 2 : 2 - phase * 2);
 
 const bess: Station = {
+  halos: (p) => [[90, -44, 150, p.green, 0.018]],
   bounds: [-230, -260, 380, 8],
   still(c, p) {
     const gravel = mix(p.ground, p.path, 0.5);
@@ -556,7 +598,7 @@ const bess: Station = {
     for (const bx of [350, 361, 373]) px(c, ins[3], bx, -116, 3, 8);
     cloudData(c, p, 110, -190);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     const phase = cyclePhase(t);
     const charging = phase < 0.5;
@@ -565,7 +607,9 @@ const bess: Station = {
     shadow(c, p, 316, 0, 30);
     UNITS.forEach((x, k) => {
       // state-of-charge bars on the panel
-      const level = Math.max(0, Math.min(1, soc(phase) + (k - 1) * 0.06));
+      const level =
+        ease(a, 1.4, k * 0.25) *
+        Math.max(0.2, Math.min(1, soc(phase) + (k - 1) * 0.06));
       for (let i = 0; i < 6; i++) {
         const lit = i < Math.round(level * 6);
         const col = i < 2 ? p.red : i < 4 ? p.yellow : p.green;
@@ -574,14 +618,14 @@ const bess: Station = {
       }
       px(c, charging ? p.green : p.yellow, x + 9, -40, 3, 2);
       // spinning fan
-      const a = t * 9 + k;
+      const spin = t * 9 + k;
       const fx = x + 25;
       for (let b = 0; b < 2; b++)
         line(
           c,
           "#10131a",
-          fx + Math.cos(a + b * Math.PI) * 4,
-          -69 + Math.sin(a + b * Math.PI) * 4,
+          fx + Math.cos(spin + b * Math.PI) * 4,
+          -69 + Math.sin(spin + b * Math.PI) * 4,
           fx,
           -69,
         );
@@ -609,7 +653,6 @@ const bess: Station = {
     wire(c, cm, route);
     const rev = charging ? route : [...route].reverse();
     pulse(c, p.yellow, rev, t, 6, 0.18, 5);
-    glow(c, p, 100, -40, 120, p.glow, 0.02);
     // energy management system and market link
     const link: Pt[] = [
       [112, -98],
@@ -629,12 +672,12 @@ const bess: Station = {
       0.3,
       6,
     );
-    label(c, p, "EMS", 110, -232, 2 * v.tk);
+    cloudLabel(c, "EMS", 110, -190, 2 * v.tk);
     label(c, p, "BESS", 100, 38, v.tk);
     label(c, p, "PCS", 254, 38, v.tk);
     label(c, p, "TRAFO", 316 + 20 * (v.tk - 1), 38, v.tk);
     const state = charging ? "CHARGING" : "DISCHARGING";
-    voxText(c, state, -64, -92, 2, mat(p, charging ? p.green : p.yellow, 0.1));
+    plaque(c, state, 4, -104, 2, charging ? "#7be36a" : "#ffd21f");
     drawLamp(c, p, -88, 0);
   },
 };
@@ -654,6 +697,7 @@ const DC_FEED: Pt[] = [
 ];
 
 const datacenter: Station = {
+  halos: (p) => [[130, -64, 190, p.blue, 0.02]],
   bounds: [-250, -270, 420, 8],
   still(c, p) {
     const gravel = mix(p.ground, p.path, 0.5);
@@ -703,22 +747,26 @@ const datacenter: Station = {
     block(c, 378, -58, 6, 26, mat(p, "#4a5368", 0.2), 3);
     cloudData(c, p, 130, -190);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, 135, 0, 150, 6);
     shadow(c, p, -88, 0, 70, 4);
     shadow(c, p, 310, 0, 30);
     shadow(c, p, 368, 0, 26);
     // racks seen through the glass band: lights flicker with the work
-    for (let i = 0; i < 21; i++)
+    // the racks come up left to right on arrival
+    const up = ease(a, 1.6) * 21;
+    for (let i = 0; i < up; i++)
       for (let row = 0; row < 3; row++) {
         const h = hash(i * 7 + row * 31 + Math.floor(t * (1 + hash(i) * 3)));
         if (h > 0.45) continue;
         const col = h < 0.2 ? p.green : h < 0.35 ? p.blue : p.yellow;
-        px(c, col, 15 + i * 8, -62 + row * 8, 2, 2);
+        px(c, col, 15 + i * 8, -63 + row * 8, 3, 3);
       }
     // load meter: training jobs make it swing
-    const load = 0.62 + 0.28 * Math.sin(t * 0.7) + 0.06 * Math.sin(t * 3.1);
+    const load =
+      ease(a, 1.6) *
+      (0.62 + 0.28 * Math.sin(t * 0.7) + 0.06 * Math.sin(t * 3.1));
     for (let i = 0; i < 10; i++) {
       const lit = i < Math.round(load * 10);
       const col = i < 5 ? p.green : i < 8 ? p.yellow : p.red;
@@ -727,9 +775,9 @@ const datacenter: Station = {
     // roof fans, and the heat they carry off
     COOLERS.forEach((x, k) => {
       const fx = x + 22;
-      const a = t * 8 + k;
+      const spin = t * 8 + k;
       for (let b = 0; b < 3; b++) {
-        const ang = a + (b * Math.PI * 2) / 3;
+        const ang = spin + (b * Math.PI * 2) / 3;
         line(
           c,
           "#10131a",
@@ -766,7 +814,6 @@ const datacenter: Station = {
       [346, -20],
     ]);
     pulse(c, p.yellow, DC_FEED, t, 8, 0.2, 5);
-    glow(c, p, 100, -56, 140, p.blue, 0.03);
     // standby lights on the UPS and the generator
     px(c, p.green, 312, -38, 3, 3);
     px(c, Math.floor(t) & 1 ? p.green : mat(p, "#4a5368")[2], 380, -26, 3, 3);
@@ -778,7 +825,7 @@ const datacenter: Station = {
     dotted(c, p.blue, 130, -116, 130, -172);
     pulse(c, p.blue, link, t, 3, 0.4, 6);
     pulse(c, p.blue, [link[1]!, link[0]!], t + 0.4, 2, 0.35, 6);
-    label(c, p, "CLOUD", 130, -232, 2 * v.tk);
+    cloudLabel(c, "CLOUD", 130, -190, 2 * v.tk);
     label(c, p, "DATA CENTER", 130, 38, v.tk);
     label(c, p, "TRAFO", -80, 38, v.tk);
     label(c, p, "UPS", 310, 38, v.tk);
@@ -790,6 +837,10 @@ const datacenter: Station = {
 /* ---------- 4: house ---------- */
 
 const house: Station = {
+  halos: (p) => [
+    [25, -60, 130, p.glow, 0.018],
+    [268, -50, 50, p.green, 0.03],
+  ],
   bounds: [-230, -260, 330, 8],
   still(c, p) {
     const set = setFor(p);
@@ -843,7 +894,7 @@ const house: Station = {
     block(c, 256, -4, 26, 4, mat(p, "#6f7a90", 0.2), 3);
     cloudData(c, p, 76, -215);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, 25, 0, 90);
     shadow(c, p, 184, 0, 62);
@@ -869,13 +920,19 @@ const house: Station = {
     const gl = ((t * 30) % 140) - 30;
     for (let i = 0; i < 5; i++)
       px(c, "#ffffff", -26 + gl + i * 2, -86 - i * 6, 3, 2);
+    // on arrival the whole roof flashes once, left to right
+    if (a > 0 && a < 1.2) {
+      c.globalAlpha = 0.7;
+      for (let i = 0; i < 6; i++)
+        px(c, "#ffffff", -40 + (a / 1.2) * 110 + i * 2, -92 - i * 6, 12, 6);
+    }
     c.restore();
     if (p.night) {
       for (const wx of [-36, 64]) {
         px(c, p.glow, wx, -62, 30, 34);
         px(c, p.glow, wx + 3, -59, 6, 28);
         muntins(c, p, wx, -62, 30, 34);
-        glow(c, p, wx + 15, -45, 44);
+        glow(c, p, wx + 15, -45, 26);
       }
       glow(c, p, 16, -66, 40);
       px(c, p.glow, 8, -68, 20, 2);
@@ -904,7 +961,6 @@ const house: Station = {
     ];
     wire(c, "#10131a", cable);
     pulse(c, p.yellow, cable, t, 2, 0.5, 4);
-    glow(c, p, 268, -60, 22, p.green, 0.04);
     // data layer
     const mb: Pt[] = [
       [49, -53],
@@ -914,7 +970,7 @@ const house: Station = {
     for (let i = 1; i < mb.length; i++)
       dotted(c, p.blue, mb[i - 1]![0], mb[i - 1]![1], mb[i]![0], mb[i]![1]);
     pulse(c, p.blue, mb, t, 2, 0.3, 6);
-    label(c, p, "DSO", 76, -250, 2 * v.tk);
+    cloudLabel(c, "DSO", 76, -215, 2 * v.tk);
     label(c, p, "HOUSE", 10, 38, v.tk);
     label(c, p, "METER", 49 + 34 * (v.tk - 1), 38, v.tk);
     label(c, p, "EV", 190, 38, v.tk);
@@ -924,6 +980,7 @@ const house: Station = {
 /* ---------- 4: meter cabinet ---------- */
 
 const cabinet: Station = {
+  halos: (p) => [[30, -90, 200, p.blue, 0.018]],
   bounds: [-190, -270, 260, 8],
   still(c, p) {
     const steel = mat(p, "#7d879a", 0.2);
@@ -1002,11 +1059,13 @@ const cabinet: Station = {
     }
     cloudData(c, p, 10, -212);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, 0, 0, 130, 6);
     // meter LCD
-    const kwh = String(123 + Math.floor(t * 1.5)).slice(-3);
+    const kwh = String(
+      Math.floor(ease(a, 1.4) * (123 + (Math.floor(t * 1.5) % 800))),
+    ).padStart(3, "0");
     drawText(c, kwh, -86, -134, "#c8e8a8", 3);
     drawText(c, "KWH", -86, -108, "#a8c888", 1);
     px(c, Math.floor(t * 2) & 1 ? p.red : mat(p, "#4a5368")[2], -92, -72, 5, 5);
@@ -1014,7 +1073,8 @@ const cabinet: Station = {
     px(c, p.green, -80, -72, 5, 5);
     // gateway LEDs
     for (let i = 0; i < 4; i++)
-      px(c, cyc(p, Math.floor(t * 3 + i * 1.7)), 12 + i * 12, -138, 6, 6);
+      if (a > 0.3 + i * 0.25)
+        px(c, cyc(p, Math.floor(t * 3 + i * 1.7)), 12 + i * 12, -138, 6, 6);
     // sub meter
     const white = mat(p, "#f4f1ea", 0.2);
     block(c, 112, -146, 54, 94, white);
@@ -1075,7 +1135,6 @@ const cabinet: Station = {
       wire(c, mat(p, "#4398cd", 0.15)[2], d);
       pulse(c, p.blue, d, t, 1, 0.5, 4);
     }
-    glow(c, p, 0, -96, 120, p.glow, 0.025);
     const wan: Pt[] = [
       [20, -184],
       [20, -222],
@@ -1083,7 +1142,7 @@ const cabinet: Station = {
     ];
     dotted(c, p.blue, 20, -184, 10, -226);
     pulse(c, p.blue, wan, t, 2, 0.35, 6);
-    label(c, p, "WAN", 74, -218, 2 * v.tk);
+    cloudLabel(c, "WAN", 10, -212, 2 * v.tk);
     label(c, p, "METER", -62, 38, v.tk);
     label(c, p, "GATEWAY", 48, 38, v.tk);
     label(c, p, "SUB", 138, 38, v.tk);
@@ -1108,6 +1167,7 @@ const FW = FIELDS.reduce((a, f) => a + f[1] + GAP, GAP);
 const FX = -120;
 
 const frame: Station = {
+  halos: (p) => [[FX + FW / 2, -168, 210, p.blue, 0.02]],
   bounds: [-200, -260, 260, 8],
   still(c, p) {
     const wood = mat(p, "#9a6a3e");
@@ -1127,7 +1187,7 @@ const frame: Station = {
     px(c, p.green, -179, -14, 5, 5);
     setFor(p);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, FX + FW / 2, 0, 140, 5);
     shadow(c, p, -165, 0, 28);
@@ -1135,16 +1195,20 @@ const frame: Station = {
     let x = FX + GAP;
     FIELDS.forEach(([name, w, k], i) => {
       const base = k === "steel" ? "#8d97a8" : p[k];
-      const r = mat(p, base, 0.12);
-      const on = i === active;
-      block(c, x, -190, w, 44, r);
-      courses(c, x, -190, w, 44, r, 16, 11);
+      const on = i === active && a > 1.4;
+      const r = ramp(on ? mix(base, "#ffffff", 0.12) : tone(p, base, 0.06));
+      // on arrival the bricks drop into place one after the other
+      const from = i * 0.16;
+      const top = -190 - Math.round(34 * (1 - ease(a, 0.35, from)));
+      if (a > from) {
+        block(c, x, top, w, 44, r);
+        courses(c, x, top, w, 44, r, 16, 11);
+      }
       if (on) {
         px(c, "#ffffff", x - 2, -192, w + 4, 2);
         px(c, "#ffffff", x - 2, -146, w + 4, 2);
         px(c, "#ffffff", x - 2, -192, 2, 48);
         px(c, "#ffffff", x + w, -192, 2, 48);
-        glow(c, p, x + w / 2, -168, 60, base, 0.04);
       }
       drawText(
         c,
@@ -1157,6 +1221,7 @@ const frame: Station = {
       for (let rr = 0; rr < 3; rr++)
         for (let b = 0; b < (w - 4) >> 3; b++) {
           const bit =
+            a > from + 0.3 &&
             hash(i * 97 + rr * 13 + b + Math.floor(t * 2) * (on ? 5 : 0)) > 0.5;
           px(
             c,
@@ -1185,7 +1250,6 @@ const frame: Station = {
       );
     pulse(c, p.blue, link, t, 2, 0.4, 6);
     readingPing(c, p, t, -165, -25);
-    glow(c, p, 20, -170, 150, p.blue, 0.015);
     label(c, p, "ONE READING", 20, 38, v.tk);
     label(c, p, "METER", -165, 38, v.tk);
     drawLamp(c, p, 205, 0);
@@ -1207,6 +1271,7 @@ export const BOARDS = (
 });
 
 const contact: Station = {
+  halos: (p) => [[70, -90, 110, p.glow, 0.018]],
   bounds: [-200, -280, 300, 8],
   still(c, p) {
     const set = setFor(p);
@@ -1238,7 +1303,7 @@ const contact: Station = {
     block(c, 244, -90, 4, 24, mat(p, "#d82d17", 0.2), 2);
     block(c, 238, -90, 10, 8, mat(p, "#d82d17", 0.2), 2);
   },
-  live(c, p, v) {
+  live(c, p, v, a) {
     const t = v.t;
     shadow(c, p, -61, 0, 14);
     shadow(c, p, 70, 0, 20);
@@ -1281,7 +1346,7 @@ const contact: Station = {
       }
     } else {
       for (let k = 0; k < 4; k++) {
-        const x = [-110, 30, 150, 230][k]! + Math.sin(t * 0.8 + k * 2) * 10;
+        const x = [-110, -25, 175, 235][k]! + Math.sin(t * 0.8 + k * 2) * 10;
         const y = -90 - ((t * 14 + k * 70) % 220);
         const col = tone(p, cyc(p, k), 0.1);
         line(c, "#4a5368", x, y + 14, x + Math.sin(t + k) * 3, y + 40);
@@ -1289,7 +1354,7 @@ const contact: Station = {
         px(c, ramp(col)[1], x - 2, y + 13, 4, 3);
       }
     }
-    glow(c, p, 70, -50, 60);
+    confetti(c, p, a, 70, -130);
     label(c, p, "SAY HELLO", 130, 38, v.tk);
     drawLamp(c, p, -20, 0);
   },
@@ -1554,7 +1619,17 @@ export function drawStation(
   const sp = (set[i] ??= bake(...st.bounds, (cc) => st.still(cc, p)));
   c.save();
   c.translate(cx, gy);
+  if (p.night && st.halos) {
+    // light stands behind the art and stops at the ground line
+    c.save();
+    c.beginPath();
+    c.rect(-600, -600, 1200, 600);
+    c.clip();
+    for (const [x, y, rad, col, k] of st.halos(p))
+      glow(c, p, x, y, rad, col, k);
+    c.restore();
+  }
   blit(c, sp, 0, 0);
-  st.live(c, p, v);
+  st.live(c, p, v, v.since(i));
   c.restore();
 }

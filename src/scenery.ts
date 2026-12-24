@@ -29,6 +29,8 @@ export interface View {
   /** y of the ground line */
   gy: number;
   t: number;
+  /** seconds since the visitor arrived at station `i`: 0 before that, large once it has settled */
+  since: (i: number) => number;
   /** text scale: 1 on large screens, 2 where art pixels are shown 1:1 */
   tk: number;
 }
@@ -279,12 +281,22 @@ function cloudSprite(p: Pal, seed: number): Sprite {
     w / 2 + cell,
     2,
     (c) =>
-      vox(c, -w / 2, -rows * cell, cols, rows, cell, (i, j) => {
-        // round the two ends off
-        const h = i === 0 || i === cols - 1 ? Math.min(hs[i]!, 1) : hs[i]!;
-        if (rows - j > h) return null;
-        return j === rows - 1 ? under : r;
-      }),
+      vox(
+        c,
+        -w / 2,
+        -rows * cell,
+        cols,
+        rows,
+        cell,
+        (i, j) => {
+          // round the two ends off
+          const h = i === 0 || i === cols - 1 ? Math.min(hs[i]!, 1) : hs[i]!;
+          if (rows - j > h) return null;
+          return j === rows - 1 ? under : r;
+        },
+        undefined,
+        false,
+      ),
     false,
   );
 }
@@ -661,6 +673,7 @@ function ridge(
   col: string,
   lit: string,
   dark: string,
+  seams = 0,
 ) {
   const h = (x: number) => {
     const wx = x + v.camX * f;
@@ -682,16 +695,18 @@ function ridge(
   const i1 = Math.floor((o + v.W) / cell) + 1;
   const q = (i: number) => Math.round(h(i * cell - o + cell / 2) / step) * step;
   const top = mix(lit, "#ffffff", 0.15);
-  const seam = mix(col, dark, 0.35);
+  const seam = mix(col, dark, seams);
   for (let i = i0; i <= i1; i++) {
     const x = Math.round(i * cell - o);
     const hh = q(i);
     const next = q(i + 1);
     px(c, col, x, v.gy - hh, cell, hh);
-    // a course line every step down the face, offset so it reads as stacked bricks
-    for (let y = v.gy - hh + step * 2; y < v.gy; y += step * 2)
-      px(c, seam, x, y, cell, 1);
-    px(c, seam, x + ((hh / step) & 1 ? cell >> 1 : 0), v.gy - hh, 1, hh);
+    // near hills only: a course line every step down the face, offset so it reads as stacked bricks
+    if (seams) {
+      for (let y = v.gy - hh + step * 2; y < v.gy; y += step * 2)
+        px(c, seam, x, y, cell, 1);
+      px(c, seam, x + ((hh / step) & 1 ? cell >> 1 : 0), v.gy - hh, 1, hh);
+    }
     for (let k = 1; k <= d; k++)
       px(c, k === d ? top : lit, x + k, v.gy - hh - k, cell, 1);
     if (next < hh)
@@ -769,6 +784,11 @@ export function drawFar(c: C, p: Pal, v: View) {
     turbineFar(c, turb, x + 60, v.gy - 18, 84, v.t, hash(i) * 6, 26);
   });
   skyline(c, p, v);
+  // haze in steps, thickest at the ground: the distance stays pale so the stations carry the colour
+  c.save();
+  c.globalAlpha = p.night ? 0.07 : 0.13;
+  for (let h = 120; h > 0; h -= 24) px(c, horizon, 0, v.gy - h, v.W, h);
+  c.restore();
   const hillCol = mix(p.hill, p.ground, p.night ? 0.3 : 0.4);
   ridge(
     c,
@@ -780,12 +800,13 @@ export function drawFar(c: C, p: Pal, v: View) {
     hillCol,
     mix(hillCol, "#ffffff", p.night ? 0.07 : 0.22),
     mix(hillCol, "#0b1a3a", 0.22),
+    0.18,
   );
 }
 
 function skyline(c: C, p: Pal, v: View) {
   const m = mat(p, p.night ? "#2a3a7a" : "#9fb8d0", 0);
-  const body = mix(m[2], p.sky[p.sky.length - 1]!, 0.35);
+  const body = mix(m[2], p.sky[p.sky.length - 1]!, p.night ? 0.2 : 0.4);
   const lit = mix(body, "#ffffff", p.night ? 0.06 : 0.25);
   const dark = mix(body, "#1a2766", 0.22);
   const r: R5 = [
@@ -796,7 +817,7 @@ function skyline(c: C, p: Pal, v: View) {
     mix(lit, "#ffffff", p.night ? 0.05 : 0.3),
   ];
   const pane = mix(body, "#1a2766", p.night ? 0.3 : 0.12);
-  const shine = mix(body, "#ffffff", 0.4);
+  const shine = mix(body, "#ffffff", 0.3);
   cells(v, 0.26, 52, (i, x) => {
     // whole studs tall, so the skyline steps like stacked bricks
     const h = 24 + Math.floor(hash(i + 5) * 9) * 8;

@@ -1,4 +1,4 @@
-import { drawText, textWidth } from "../src/font";
+import { textWidth } from "../src/font";
 import {
   type C,
   block,
@@ -9,6 +9,7 @@ import {
   studs,
   vnoise,
   voxBall,
+  plaque,
 } from "../src/gfx";
 import { mix, type Pal } from "../src/palette";
 import { drawPhilipp } from "../src/philipp";
@@ -120,9 +121,8 @@ export function back(p: Pal): Raster {
 
   // the address in the 5x7 bitmap font, on the path
   const label = "PHILIPPNAGEL.COM";
-  const lx = W - B - 5 * PX_MM - textWidth(label);
-  drawText(c, label, lx + 1, ground + 26, path[0]);
-  drawText(c, label, lx, ground + 25, p.white);
+  const lx = W - B - 5 * PX_MM - textWidth(label) / 2;
+  plaque(c, label, lx, ground + 25, 1);
   return r;
 }
 

@@ -45,6 +45,11 @@ header > * {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  /* a plate of its own: the sky behind it runs from navy to white cloud */
+  padding: 2px 12px 2px 4px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  box-shadow: 3px 3px 0 var(--line);
 }
 .who img {
   width: 30px;
@@ -65,19 +70,23 @@ header > * {
   flex: 1;
 }
 .btn {
-  font: 700 14px var(--pix);
+  font: 700 13px var(--mono);
   text-decoration: none;
   padding: 7px 12px;
   border: 2px solid var(--line);
   background: var(--card);
   color: var(--ink);
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line);
+  box-shadow: 3px 3px 0 var(--line);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    translate 0.1s,
+    box-shadow 0.1s;
 }
 .btn:hover {
-  border-color: var(--blue);
+  translate: -2px -2px;
+  box-shadow: 5px 5px 0 var(--line);
 }
 .btn:focus-visible {
   border-color: var(--blue);
@@ -85,13 +94,13 @@ header > * {
   outline-offset: 2px;
 }
 .btn:active {
-  translate: 2px 2px;
+  translate: 3px 3px;
   box-shadow: none;
 }
 .btn.pri {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  /* the one yellow button: keep it for the primary action. Dark text day and night */
+  background: var(--yellow);
+  color: #10131a;
 }
 #theme {
   width: 34px;
@@ -100,7 +109,7 @@ header > * {
   place-items: center;
 }
 
-canvas {
+#cv {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -119,7 +128,9 @@ canvas {
   font: 700 12px var(--mono);
   text-transform: uppercase;
   color: var(--ink);
-  text-shadow: 0 0 3px var(--bg);
+  padding: 3px 8px;
+  background: var(--card);
+  border: 2px solid var(--line);
 }
 #legend i {
   width: 10px;
@@ -144,7 +155,7 @@ canvas {
   font: 700 12px var(--mono);
   color: var(--ink);
   padding: 3px 8px;
-  background: color-mix(in srgb, var(--card) 80%, transparent);
+  background: var(--card);
   border: 2px solid var(--ink);
   transition: opacity 0.6s;
   animation: bob 1.6s ease-in-out infinite;
@@ -170,10 +181,43 @@ canvas {
   width: min(344px, calc(100vw - 80px));
   /* hidden until the first chapter is written in, so no empty box flashes */
   visibility: hidden;
-  padding: 14px 16px;
-  background: color-mix(in srgb, var(--card) 94%, transparent);
+  padding: 26px 18px 16px;
+  background: var(--card);
   border: 2px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+/* a course of bricks along the top, one colour per chapter */
+#chapter,
+#simple section {
+  --hue: var(--red);
+}
+#chapter[data-hue="1"],
+#simple section:nth-child(4n + 2) {
+  --hue: var(--yellow);
+}
+#chapter[data-hue="2"],
+#simple section:nth-child(4n + 3) {
+  --hue: var(--green);
+}
+#chapter[data-hue="3"],
+#simple section:nth-child(4n + 4) {
+  --hue: var(--blue);
+}
+#chapter::before,
+#simple section::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 12px;
+  border-bottom: 2px solid var(--ink);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.45) 0 2px, transparent 2px),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 22px,
+      rgb(0 0 0 / 0.35) 22px 24px
+    ),
+    var(--hue);
 }
 #chapter.in {
   visibility: visible;
@@ -186,12 +230,22 @@ canvas {
 }
 #chapter h1 {
   margin: 4px 0 6px;
-  font: 700 24px/1.1 var(--pix);
+  font: 700 28px/1.1 var(--pix);
 }
 #chapter p {
   margin: 0;
   font: 14px/1.5 var(--mono);
   color: var(--ink);
+}
+#chapter .stat {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 10px;
+  font: 700 12px/1.35 var(--mono);
+}
+#chapter .stat b {
+  font: 800 38px/1.1 var(--mono);
+  letter-spacing: -0.04em;
 }
 #chapter .terms {
   margin-top: 8px;
@@ -255,6 +309,10 @@ canvas {
   }
   #chapter.in {
     animation-name: pop-wide;
+  }
+  /* the contact card holds the most: wider, so it stays short */
+  #chapter:has(.cta:not([hidden])) {
+    width: 400px;
   }
   @keyframes pop-wide {
     from {
@@ -333,7 +391,8 @@ canvas {
 }
 html:not(.js)
   :is(
-    canvas,
+    #cv,
+    #hero,
     #chapter,
     #rail,
     #legend,
@@ -348,7 +407,7 @@ html:not(.js)
   ),
 html.simple
   :is(
-    canvas,
+    #cv,
     #chapter,
     #rail,
     #legend,
@@ -361,6 +420,20 @@ html.simple
   ) {
   display: none !important;
 }
+#hero {
+  display: none;
+}
+html.simple #hero {
+  display: block;
+  width: 100%;
+  height: 330px;
+  margin-top: calc(var(--top) + env(safe-area-inset-top));
+  border-bottom: 2px solid var(--ink);
+  image-rendering: pixelated;
+}
+html:not(.js) #simple {
+  padding-top: calc(var(--top) + env(safe-area-inset-top) + 24px);
+}
 html.simple header,
 html:not(.js) header {
   background: var(--bg);
@@ -369,18 +442,19 @@ html:not(.js) header {
 html.simple #simple,
 html:not(.js) #simple {
   display: block;
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: calc(var(--top) + env(safe-area-inset-top) + 24px)
-    max(16px, env(safe-area-inset-right)) 64px
+  padding: 32px max(16px, env(safe-area-inset-right)) 64px
     max(16px, env(safe-area-inset-left));
 }
 #simple section {
-  padding: 24px 0;
-  border-top: 2px solid var(--ink);
-}
-#simple section:first-child {
-  border-top: 0;
+  position: relative;
+  margin-bottom: 28px;
+  padding: 34px 24px 20px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  scroll-margin-top: calc(var(--top) + 16px);
 }
 #simple small {
   font: 700 12px var(--mono);
@@ -426,17 +500,10 @@ html:not(.js) #simple {
   margin-top: 16px;
 }
 
-#simple .legal,
-#chapter .legal {
+#simple .legal {
   margin: 0;
   font: 12px var(--mono);
   color: var(--mute);
-}
-#chapter .legal {
-  margin-top: 8px;
-}
-#chapter .legal[hidden] {
-  display: none;
 }
 #simple footer.legal {
   padding: 24px 0 0;
@@ -481,7 +548,9 @@ body.doc a,
   bottom: max(14px, env(safe-area-inset-bottom));
   font: 700 12px var(--mono);
   color: var(--ink);
-  text-shadow: 0 0 3px var(--bg);
+  padding: 3px 8px;
+  background: var(--card);
+  border: 2px solid var(--line);
 }
 #legal a:focus-visible {
   outline: 3px solid var(--blue);
@@ -576,8 +645,37 @@ html.sheet-open {
   .who span {
     display: none;
   }
+  /* the gate moves up and stands in for the card, so the name and Philipp stay in view */
+  html.locked #chapter {
+    display: none;
+  }
+  #hint {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 38px);
+  }
+  #chapter #replay {
+    display: none;
+  }
+  /* tapping the equipment spells the abbreviations out */
+  #chapter .terms {
+    display: none;
+  }
+  /* the contact card keeps to the offers and the buttons, so both fit above the signpost */
+  #chapter:has(.cta:not([hidden])) :is(.body, .proof) {
+    display: none;
+  }
+  #chapter .cta {
+    gap: 7px;
+  }
+  #chapter .cta .btn {
+    display: grid;
+    place-items: center;
+    padding: 7px;
+  }
+  #chapter .stat b {
+    font-size: 28px;
+  }
   #chapter h1 {
-    font-size: 19px;
+    font-size: 21px;
     padding-right: 36px;
   }
   #chapter p {
@@ -591,7 +689,7 @@ html.sheet-open {
     display: grid;
     place-items: center;
     position: absolute;
-    top: 0;
+    top: 12px;
     right: 0;
     width: 44px;
     height: 44px;
@@ -609,6 +707,7 @@ html.sheet-open {
     content: "+";
   }
   #chapter.min p,
+  #chapter.min .stat,
   #chapter.min .terms,
   #chapter.min .work,
   #chapter.min .cta {
@@ -625,6 +724,11 @@ html.sheet-open {
   header {
     gap: 6px;
     padding: 0 10px;
+  }
+  #legend,
+  #legal {
+    font-size: 11px;
+    padding: 3px 5px;
   }
   .btn {
     padding: 7px 9px;
@@ -669,13 +773,18 @@ html.locked {
   border: 2px solid var(--ink);
   box-shadow: 4px 4px 0 var(--ink);
 }
+.gate-card .pitch {
+  display: none;
+  margin: 0 0 14px;
+  font: 700 18px/1.2 var(--pix);
+}
 .gate-card .squares {
   margin-bottom: 14px;
 }
 .gate-card .btn.pri {
   width: 100%;
-  padding: 11px 12px;
-  font-size: 18px;
+  padding: 13px 12px;
+  font: 700 22px var(--pix);
 }
 .quiet {
   all: unset;
@@ -769,4 +878,28 @@ html.locked {
 #tip b {
   display: block;
   margin-bottom: 2px;
+}
+
+/* phones: the gate sits at the top, clear of the name plate */
+@media (max-width: 720px) {
+  #gate {
+    place-items: start center;
+    padding-top: calc(var(--top) + 8px + env(safe-area-inset-top));
+  }
+  .gate-card {
+    padding: 14px 20px 6px;
+  }
+  .gate-card .pitch {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .gate-card :is(.remark, .squares) {
+    display: none;
+  }
+}
+/* short phones: the name plate says it already */
+@media (max-width: 720px) and (max-height: 740px) {
+  .gate-card .pitch {
+    display: none;
+  }
 }

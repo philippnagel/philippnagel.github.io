@@ -134,7 +134,8 @@
       ></button>
       <small></small>
       <h1 aria-live="polite"></h1>
-      <p></p>
+      <p class="stat"><b></b> <span></span></p>
+      <p class="body"></p>
       <p class="terms"></p>
       <div class="work" hidden>
         <p class="proof"></p>
@@ -148,10 +149,6 @@
         >
         <button class="btn" id="replay" type="button">Replay from start</button>
       </div>
-      <p class="legal" hidden>
-        <a href="./impressum.html">Impressum</a> ·
-        <a href="./datenschutz.html">Datenschutz</a>
-      </p>
     </article>
     <a class="board" id="board-1" aria-label="Book a call" hidden></a>
     <a class="board" id="board-2" aria-label="LinkedIn" hidden></a>
@@ -164,12 +161,14 @@
       <a href="./datenschutz.html">Datenschutz</a>
     </nav>
     <main id="track"></main>
+    <canvas id="hero" aria-hidden="true"></canvas>
     <div id="simple"></div>
     <div id="gate" role="dialog" aria-modal="true" aria-label="Start">
       <div class="gate-card">
         <div class="squares" aria-hidden="true">
           <i></i><i></i><i></i><i></i>
         </div>
+        <p class="pitch">Smart energy infrastructure, built and run at scale</p>
         <button class="btn pri" id="enter">Enter</button>
         <button class="quiet" id="enter-quiet">Enter without sound</button>
         <button class="quiet" id="enter-simple">Simple view instead</button>

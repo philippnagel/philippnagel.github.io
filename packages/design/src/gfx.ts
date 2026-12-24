@@ -1,4 +1,6 @@
+import { drawText, textWidth } from "./font";
 import { mix, type Pal } from "./palette";
+import { PLATE } from "./tokens";
 
 export type C = CanvasRenderingContext2D;
 export type Pt = [number, number];
@@ -333,6 +335,22 @@ export function voxBall(
     },
     d,
   );
+}
+
+/** A navy sign plate with lit text on it: reads on any sky, day or night. Centred on `x`, `y` is the top of the text. */
+export function plaque(
+  c: C,
+  s: string,
+  x: number,
+  y: number,
+  k: number,
+  col = "#ffffff",
+) {
+  const w = textWidth(s, k);
+  const pad = 3 * k;
+  const x0 = Math.round(x - w / 2);
+  block(c, x0 - pad, y - pad, w + 2 * pad, 7 * k + 2 * pad, ramp(PLATE), 2 * k);
+  drawText(c, s, x0, y, col, k);
 }
 
 /** Soft ground shadow under an object. */
