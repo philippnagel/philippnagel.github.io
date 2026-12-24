@@ -15,7 +15,7 @@ Scroll to walk Philipp (the pixel character is him) along a path through eight s
 
 A start gate (Enter / Enter without sound) unlocks audio and the page. Sound is synthesised in the browser with Web Audio (no audio files): a small chiptune loop that changes key between day and night, footsteps, an arrival chime per station and UI clicks; the speaker button in the header mutes it.
 
-Impressum and Datenschutz open as an overlay (links in the corner, or `/#impressum`, `/#datenschutz`) and also exist as standalone pages (`/impressum.html`, `/datenschutz.html`). A chapter card explains each station with one big figure and a short text (the simple view has the long one); the dots on the right jump between them. The scene follows light / dark mode (day / night) and the header button toggles it.
+Impressum and Datenschutz open as an overlay (links in the corner, or `/#impressum`, `/#datenschutz`) and also exist as standalone pages (`/impressum.html`, `/datenschutz.html`). A chapter card names a metering operator's problem at each station and what Philipp did about it; the dots on the right jump between them. The scene follows light / dark mode (day / night) and the header button toggles it.
 
 ## Stack
 

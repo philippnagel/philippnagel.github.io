@@ -22,6 +22,13 @@ html {
 a {
   color: inherit;
 }
+/* the pixel font's "fi" ligature reads as an A */
+h1,
+h2,
+.pitch {
+  /* every `font` shorthand below resets this */
+  font-variant-ligatures: none !important;
+}
 
 /* chrome */
 header {
@@ -246,6 +253,24 @@ header > * {
 #chapter .stat b {
   font: 800 38px/1.1 var(--mono);
   letter-spacing: -0.04em;
+}
+#chapter .stat[hidden],
+#chapter .did[hidden] {
+  display: none;
+}
+/* problem first, then the answer in its own block */
+#chapter .did,
+#simple .did {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--hue);
+  background: color-mix(in srgb, var(--blue) 14%, var(--card));
+}
+.did b {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 #chapter .terms {
   margin-top: 8px;
@@ -710,6 +735,7 @@ html.sheet-open {
   }
   #chapter.min p,
   #chapter.min .stat,
+  #chapter.min .did,
   #chapter.min .terms,
   #chapter.min .work,
   #chapter.min .cta {

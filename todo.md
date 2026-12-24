@@ -21,7 +21,8 @@ Goal: a page that helps prospective consulting clients (utilities, metering oper
 ## Decisions
 
 - [ ] Position: Impressum shows Vivicy OÜ, CV lists Managing Director at Hausheld AG. Decide how to describe independence, engagement model and availability; then state it on the contact card. Don't use "independent" until settled.
-- [ ] Primary audience: German MSBs and suppliers, Japanese utilities and asset managers, or both. Trim the rest; add German copy if German MSBs.
+- [x] Primary audience: German MSBs first (decided 2026-12-24).
+- [ ] Add German copy for them.
 - [ ] Client names: confirm permission to name the Octopus Energy Group company and Inexogy. Japan engagement stays anonymous.
 - [ ] Ancala (Hausheld's owner): mention it or not.
 - [ ] Garden notes (`japan`, `germany`, `netherlands`, `centralization-vs-bilateral`): publish as pages generated in `scripts/build.ts`, or only link the CV PDF.
@@ -35,8 +36,8 @@ Goal: a page that helps prospective consulting clients (utilities, metering oper
 ## Copy
 
 - [ ] Add real outcome numbers to the cases (time saved, rollout rate, cost). None invented so far.
-- [ ] Offers read as capabilities; rewrite each as problem → result.
-- [ ] Show cases on the story-view contact card, not only in the simple view (at least the 500k-meter case and the Hausheld acquisition).
+- [x] Offers read as capabilities; rewrite each as problem → result.
+- [x] Show cases on the story-view contact card, not only in the simple view (at least the 500k-meter case and the Hausheld acquisition).
 - [ ] Battery and data center stations (02, 03) now cite the Japan behind-the-meter BESS work (garden: `Japan Smart Metering/Sources/bess-btm-interconnection-metering.md`). Confirm it may be shown as a case (whose question was it, client or internal?) and add an outcome.
 - [ ] Pixel concept may read as creative rather than reliable to conservative buyers. Keep the proof strip, services block and email prominent.
 

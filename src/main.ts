@@ -1,6 +1,6 @@
 import "./style.css";
 import { Sound } from "./audio";
-import { EMAIL, chapters, simpleHtml, srHtml, tagOf } from "./chapters";
+import { DID, EMAIL, chapters, simpleHtml, srHtml, tagOf } from "./chapters";
 import { initLegal } from "./legal";
 import { palette, type Theme } from "@philippnagel/design/palette";
 import { drawPhilipp } from "@philippnagel/design/philipp";
@@ -63,19 +63,20 @@ function renderChapter() {
   chapterEl.dataset.hue = String(section % 4);
   chapterEl.querySelector("small")!.textContent = tagOf(section);
   chapterEl.querySelector("h1")!.textContent = c.title;
-  chapterEl.querySelector(".stat b")!.textContent = c.stat[0];
-  chapterEl.querySelector(".stat span")!.textContent = c.stat[1];
-  chapterEl.querySelector(".body")!.textContent = c.short;
+  chapterEl.querySelector<HTMLElement>(".stat")!.hidden = !c.stat;
+  chapterEl.querySelector(".stat b")!.textContent = c.stat?.[0] ?? "";
+  chapterEl.querySelector(".stat span")!.textContent = c.stat?.[1] ?? "";
+  chapterEl.querySelector(".body")!.textContent = c.body;
+  chapterEl.querySelector<HTMLElement>(".did")!.hidden = !c.did;
+  chapterEl.querySelector(".did b")!.textContent = DID;
+  chapterEl.querySelector(".did span")!.textContent = c.did ?? "";
   chapterEl.querySelector(".terms")!.innerHTML = (c.terms ?? [])
     .map(([a, b]) => `<b>${a}</b> ${b}`)
     .join(" · ");
   const last = section === chapters.length - 1;
   chapterEl.querySelector<HTMLElement>(".cta")!.hidden = !last;
   chapterEl.querySelector<HTMLElement>(".work")!.hidden = !last;
-  chapterEl.querySelector(".proof")!.textContent = (c.proof ?? "").replace(
-    `${c.stat[0]} · `,
-    "",
-  );
+  chapterEl.querySelector(".proof")!.textContent = c.proof ?? "";
   chapterEl.querySelector("ul")!.innerHTML = (c.offers ?? [])
     .map((o) => `<li>${o}</li>`)
     .join("");
