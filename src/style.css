@@ -431,9 +431,6 @@ html.simple #hero {
   border-bottom: 2px solid var(--ink);
   image-rendering: pixelated;
 }
-html:not(.js) #simple {
-  padding-top: calc(var(--top) + env(safe-area-inset-top) + 24px);
-}
 html.simple header,
 html:not(.js) header {
   background: var(--bg);
@@ -446,6 +443,10 @@ html:not(.js) #simple {
   margin: 0 auto;
   padding: 32px max(16px, env(safe-area-inset-right)) 64px
     max(16px, env(safe-area-inset-left));
+}
+/* no banner without scripts, so the text itself has to clear the fixed header */
+html:not(.js) #simple {
+  padding-top: calc(var(--top) + env(safe-area-inset-top) + 24px);
 }
 #simple section {
   position: relative;
@@ -642,7 +643,8 @@ html.sheet-open {
   }
 }
 @media (max-width: 720px) {
-  .who span {
+  .who span,
+  header a[rel="me"] {
     display: none;
   }
   /* the gate moves up and stands in for the card, so the name and Philipp stay in view */
@@ -714,13 +716,12 @@ html.sheet-open {
     display: none;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .who {
     display: none;
   }
-  header a[rel="me"] {
-    display: none;
-  }
+}
+@media (max-width: 520px) {
   header {
     gap: 6px;
     padding: 0 10px;

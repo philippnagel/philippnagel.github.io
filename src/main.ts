@@ -219,8 +219,9 @@ window.addEventListener("resize", resize);
 /** The simple view's banner: the first scene as a still, one CSS pixel per art pixel. */
 const heroEl = $<HTMLCanvasElement>("hero");
 function drawHero() {
-  if (!simple) return;
   const w = viewW();
+  // a hidden frame can be 0 wide, which no canvas bitmap can be
+  if (!simple || w < 1) return;
   const h = 330;
   heroEl.width = w;
   heroEl.height = h;
@@ -414,7 +415,8 @@ const loop = (now: number) => {
   const t = reduceMotion ? 0 : now / 1000;
   clock = t;
   // nothing arrives behind the start gate, so the first scene plays on entering
-  if (started) arrivals.update(walker.x, t);
+  // (a station reaches 330 px either side of its middle, ART_AHEAD of the walker)
+  if (started) arrivals.update(walker.x, t, W + 330 + ART_AHEAD);
   const strike = strikeId(t);
   if (strike !== lastStrike) {
     lastStrike = strike;

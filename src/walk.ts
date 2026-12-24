@@ -67,11 +67,12 @@ export class Arrivals {
   /** `still` skips the show: every station counts as long settled. */
   constructor(public still: boolean) {}
 
-  update(x: number, now: number) {
+  /** `far` is how far off (art px) a station is out of sight: only then does it reset. */
+  update(x: number, now: number, far: number) {
     STATIONS.forEach((s, i) => {
       const d = Math.abs(s - x);
       if (d < NEAR) this.at[i] ??= now;
-      else if (d > 480) this.at[i] = undefined;
+      else if (d > far) this.at[i] = undefined;
     });
   }
 

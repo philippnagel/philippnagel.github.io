@@ -74,9 +74,12 @@ function label(c: C, p: Pal, s: string, x: number, y: number, k: number) {
   plaque(c, s, x, y, k);
 }
 
-/** The name plate over a `cloudData` at (x, y), clear of its top at any text scale. */
-const cloudLabel = (c: C, s: string, x: number, y: number, k: number) =>
-  plaque(c, s, x, y - 32 - 10 * k, k);
+/** The name plate of a `cloudData` at (x, y): over it, or left of it (the header buttons are on the right) where the window is too low for that. */
+function cloudLabel(c: C, v: View, s: string, x: number, y: number, k: number) {
+  const over = y - 32 - 10 * k;
+  if (v.gy + over - 5 * k >= 0) plaque(c, s, x, over, k);
+  else plaque(c, s, x - 52 - 5 * k - textWidth(s, k) / 2, y - 6, k);
+}
 
 /** 0..1 over `d` seconds from `from`, easing out. */
 const ease = (a: number, d: number, from = 0) => {
@@ -527,7 +530,7 @@ const grid: Station = {
       0.3,
       6,
     );
-    cloudLabel(c, "MARKET", 50, -215, 2 * v.tk);
+    cloudLabel(c, v, "MARKET", 50, -215, 2 * v.tk);
     label(c, p, "WIND", -130, 38, v.tk);
     label(c, p, "STATION", 20, 38, v.tk);
     label(c, p, "TRAFO", 108, 38, v.tk);
@@ -672,7 +675,7 @@ const bess: Station = {
       0.3,
       6,
     );
-    cloudLabel(c, "EMS", 110, -190, 2 * v.tk);
+    cloudLabel(c, v, "EMS", 110, -190, 2 * v.tk);
     label(c, p, "BESS", 100, 38, v.tk);
     label(c, p, "PCS", 254, 38, v.tk);
     label(c, p, "TRAFO", 316 + 20 * (v.tk - 1), 38, v.tk);
@@ -825,7 +828,7 @@ const datacenter: Station = {
     dotted(c, p.blue, 130, -116, 130, -172);
     pulse(c, p.blue, link, t, 3, 0.4, 6);
     pulse(c, p.blue, [link[1]!, link[0]!], t + 0.4, 2, 0.35, 6);
-    cloudLabel(c, "CLOUD", 130, -190, 2 * v.tk);
+    cloudLabel(c, v, "CLOUD", 130, -190, 2 * v.tk);
     label(c, p, "DATA CENTER", 130, 38, v.tk);
     label(c, p, "TRAFO", -80, 38, v.tk);
     label(c, p, "UPS", 310, 38, v.tk);
@@ -970,7 +973,7 @@ const house: Station = {
     for (let i = 1; i < mb.length; i++)
       dotted(c, p.blue, mb[i - 1]![0], mb[i - 1]![1], mb[i]![0], mb[i]![1]);
     pulse(c, p.blue, mb, t, 2, 0.3, 6);
-    cloudLabel(c, "DSO", 76, -215, 2 * v.tk);
+    cloudLabel(c, v, "DSO", 76, -215, 2 * v.tk);
     label(c, p, "HOUSE", 10, 38, v.tk);
     label(c, p, "METER", 49 + 34 * (v.tk - 1), 38, v.tk);
     label(c, p, "EV", 190, 38, v.tk);
@@ -1142,7 +1145,7 @@ const cabinet: Station = {
     ];
     dotted(c, p.blue, 20, -184, 10, -226);
     pulse(c, p.blue, wan, t, 2, 0.35, 6);
-    cloudLabel(c, "WAN", 10, -212, 2 * v.tk);
+    cloudLabel(c, v, "WAN", 10, -212, 2 * v.tk);
     label(c, p, "METER", -62, 38, v.tk);
     label(c, p, "GATEWAY", 48, 38, v.tk);
     label(c, p, "SUB", 138, 38, v.tk);

@@ -80,13 +80,16 @@ describe("Walker", () => {
 describe("Arrivals", () => {
   test("starts a station's clock once, and again after leaving", () => {
     const a = new Arrivals(false);
-    a.update(STATIONS[1]! - 400, 1);
+    a.update(STATIONS[1]! - 400, 1, 700);
     expect(a.since(1, 1)).toBe(0);
-    a.update(STATIONS[1]! - 100, 2);
-    a.update(STATIONS[1]!, 4);
+    a.update(STATIONS[1]! - 100, 2, 700);
+    a.update(STATIONS[1]!, 4, 700);
     expect(a.since(1, 5)).toBe(3);
-    a.update(STATIONS[2]!, 6);
-    expect(a.since(1, 6)).toBe(0);
+    // still in sight: stays settled
+    a.update(STATIONS[1]! + 600, 6, 700);
+    expect(a.since(1, 6)).toBe(4);
+    a.update(STATIONS[2]!, 7, 700);
+    expect(a.since(1, 7)).toBe(0);
   });
 
   test("reduced motion shows every station settled", () => {
